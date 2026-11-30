@@ -39,6 +39,8 @@ Error: no task with id 99
   environment variable gives another path. Format:
   `{"next_id": 3, "tasks": [{"id": 1, "title": "Buy milk", "done": false}]}`.
   Ids are positive integers and are never reused, even after a delete.
+  Later chunks may add **optional** task fields (Chunk 4 adds `"due"`); a task missing such a
+  field must still load and work, so older data files keep working.
 - **Tests never touch the real data file:** they use `tempfile` directories / `TINYTODO_FILE`.
 - **Exact test command** (run from the repo root):
 
@@ -56,6 +58,8 @@ Error: no task with id 99
 | 1 | Storage: load and save the JSON file | TODO | — |
 | 2 | Task operations: add, list, done, delete | TODO | 1 |
 | 3 | Command-line interface | TODO | 2 |
+| 4 | Optional due dates | TODO | 3 |
+| 5 | `list --overdue` | TODO | 4 |
 
 ## Chunks
 
@@ -107,12 +111,63 @@ Error: no task with id 99
 
 **Acceptance:** In an empty folder, typing the example session from the Product vision produces the same output line for line, and the test command passes.
 
+### Chunk 4 — Optional due dates
+
+**Status:** TODO
+
+**Goal:** Let a task have an optional due date, set when adding it and shown when listing.
+
+```text
+$ python3 -m tinytodo add "Pay rent" --due 2026-12-01
+Added 3: Pay rent (due 2026-12-01)
+$ python3 -m tinytodo list
+[x] 1  Buy milk
+[ ] 3  Pay rent  (due 2026-12-01)
+$ python3 -m tinytodo add "Pay rent" --due 01/12/2026
+Error: invalid due date '01/12/2026' (use YYYY-MM-DD)
+```
+
+- [ ] Tasks gain an optional `"due"` field: an ISO date string `"YYYY-MM-DD"` or `null`. Tasks saved without the field (older files) load as having no due date.
+- [ ] In `tinytodo/tasks.py`, `add_task(title, due=None)` accepts a `datetime.date`, an ISO string, or `None`; stores it as `"YYYY-MM-DD"` or `null`; an invalid date raises `ValueError`. Past dates are allowed.
+- [ ] In `tinytodo/cli.py`, `add` takes an optional `--due YYYY-MM-DD`. It may appear before or after the title words.
+- [ ] Output: `Added N: title (due YYYY-MM-DD)` when a due date is given; unchanged otherwise.
+- [ ] `list` appends `  (due YYYY-MM-DD)` (two spaces) to tasks that have one; tasks without a due date print exactly as before.
+- [ ] Invalid `--due` prints `Error: invalid due date '<value>' (use YYYY-MM-DD)` to stderr and exits 1, and nothing is saved.
+- [ ] Add tests to `tests/test_tasks.py` and `tests/test_cli.py`: add with/without due, invalid date, a data file with no `"due"` fields still lists correctly.
+- [ ] Update `README.md` with a `--due` example.
+
+**Acceptance:** The example above works line for line, the Product vision example session still produces exactly the same output, and the test command passes.
+
+### Chunk 5 — `list --overdue`
+
+**Status:** TODO
+
+**Goal:** Show only the tasks that are past their due date and not done yet.
+
+```text
+$ python3 -m tinytodo list --overdue      # today is 2026-12-05
+[ ] 3  Pay rent  (due 2026-12-01)
+$ python3 -m tinytodo list --overdue      # nothing late
+No overdue tasks.
+```
+
+- [ ] In `tinytodo/tasks.py`, add `overdue_tasks(today=None)`: tasks that are **not done** and whose due date is **strictly before** `today` (default `datetime.date.today()`), in id order. Tasks due today, without a due date, or already done are not overdue. The `today` parameter exists so tests don't depend on the real date.
+- [ ] In `tinytodo/cli.py`, add a `--overdue` flag to `list`, using the same line format as `list`.
+- [ ] When nothing is overdue, print `No overdue tasks.` and exit 0.
+- [ ] Plain `list` (without the flag) is unchanged.
+- [ ] Add tests: due yesterday (overdue), due today (not), due tomorrow (not), done and past due (not), no due date (not), empty list message. Tests pass a fixed `today` or patch the date. They never rely on the real clock.
+- [ ] Update `README.md` with a `list --overdue` example.
+
+**Acceptance:** Add one task due yesterday, one due today, one due yesterday then marked done, and one with no due date. `list --overdue` shows only the first one, and the test command passes.
+
 ## Open questions / ideas
 
 - Should `list` hide done tasks by default (with `--all` to show them)?
 - An `undo`/`reopen` command to un-mark a done task?
 - Editing a task's title (`edit <id> <new title>`)?
-- Due dates or priorities — probably out of scope for "tiny".
+- Priorities — probably out of scope for "tiny".
+- Colours someday? e.g. overdue tasks in red, done tasks dimmed. Open points: only when output is a terminal (`sys.stdout.isatty()`), respect the `NO_COLOR` environment variable, and whether to add a `--no-color` flag. Windows terminals may need extra care.
+- Relative due dates (`--due tomorrow`, `--due +3d`)? Changing or clearing a due date on an existing task?
 - Installing as a real `tinytodo` command (a `pyproject.toml` entry point) instead of `python3 -m tinytodo`.
 
 ## Progress log
