@@ -1,6 +1,11 @@
 """Task operations (add, list, done, delete) on top of tinytodo.storage."""
 
+import datetime
+import re
+
 from tinytodo import storage
+
+_ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 class TaskNotFound(Exception):
@@ -18,13 +23,38 @@ def _find(data, task_id):
     raise TaskNotFound(task_id)
 
 
-def add_task(title):
-    """Add a task with the given title and return it."""
+def _invalid_due(value):
+    return ValueError("invalid due date '{}' (use YYYY-MM-DD)".format(value))
+
+
+def normalize_due(due):
+    """Return due as a "YYYY-MM-DD" string, or None.
+
+    Accepts a datetime.date, an ISO "YYYY-MM-DD" string, or None.
+    Raises ValueError for anything else (past dates are fine).
+    """
+    if due is None:
+        return None
+    if isinstance(due, datetime.datetime):
+        due = due.date()
+    if isinstance(due, datetime.date):
+        return due.isoformat()
+    if isinstance(due, str) and _ISO_DATE.fullmatch(due):
+        try:
+            return datetime.date(int(due[0:4]), int(due[5:7]), int(due[8:10])).isoformat()
+        except ValueError:
+            pass
+    raise _invalid_due(due)
+
+
+def add_task(title, due=None):
+    """Add a task with the given title and optional due date; return it."""
     title = (title or "").strip()
     if not title:
         raise ValueError("task title cannot be empty")
+    due = normalize_due(due)
     data = storage.load()
-    task = {"id": data["next_id"], "title": title, "done": False}
+    task = {"id": data["next_id"], "title": title, "done": False, "due": due}
     data["tasks"].append(task)
     data["next_id"] += 1
     storage.save(data)

@@ -53,7 +53,9 @@ class CliTestCase(unittest.TestCase):
         self.run_cli("add", "Buy milk")
         with open(self.path, encoding="utf-8") as f:
             data = json.load(f)
-        self.assertEqual(data["tasks"], [{"id": 1, "title": "Buy milk", "done": False}])
+        self.assertEqual(
+            data["tasks"], [{"id": 1, "title": "Buy milk", "done": False, "due": None}]
+        )
 
     def test_add_empty_title_is_error(self):
         code, out, err = self.run_cli("add", "   ")
@@ -143,6 +145,95 @@ class CliTestCase(unittest.TestCase):
             (["list"], 0, "[x] 1  Buy milk\n[ ] 2  Call the dentist\n", ""),
             (["delete", "2"], 0, "Deleted 2: Call the dentist\n", ""),
             (["done", "99"], 1, "", "Error: no task with id 99\n"),
+        ]
+        for argv, code, out, err in steps:
+            self.assertEqual(self.run_cli(*argv), (code, out, err), argv)
+
+
+    # --- due dates (Chunk 4) ---
+
+    def test_add_with_due_after_title(self):
+        self.assertEqual(
+            self.run_cli("add", "Pay rent", "--due", "2026-12-01"),
+            (0, "Added 1: Pay rent (due 2026-12-01)\n", ""),
+        )
+        with open(self.path, encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["tasks"][0]["due"], "2026-12-01")
+
+    def test_add_with_due_before_title_words(self):
+        self.assertEqual(
+            self.run_cli("add", "--due", "2026-12-01", "Pay", "rent"),
+            (0, "Added 1: Pay rent (due 2026-12-01)\n", ""),
+        )
+
+    def test_add_with_due_equals_form(self):
+        code, out, _ = self.run_cli("add", "Pay", "rent", "--due=2026-12-01")
+        self.assertEqual((code, out), (0, "Added 1: Pay rent (due 2026-12-01)\n"))
+
+    def test_add_without_due_unchanged(self):
+        self.assertEqual(self.run_cli("add", "Buy milk"), (0, "Added 1: Buy milk\n", ""))
+
+    def test_add_invalid_due_is_error_and_saves_nothing(self):
+        self.assertEqual(
+            self.run_cli("add", "Pay rent", "--due", "01/12/2026"),
+            (1, "", "Error: invalid due date '01/12/2026' (use YYYY-MM-DD)\n"),
+        )
+        self.assertFalse(os.path.exists(self.path))
+
+    def test_add_invalid_due_keeps_next_id(self):
+        self.run_cli("add", "Buy milk")
+        with open(self.path, encoding="utf-8") as f:
+            before = f.read()
+        code, out, err = self.run_cli("add", "x", "--due", "2026-02-30")
+        self.assertEqual(
+            (code, out, err),
+            (1, "", "Error: invalid due date '2026-02-30' (use YYYY-MM-DD)\n"),
+        )
+        with open(self.path, encoding="utf-8") as f:
+            self.assertEqual(f.read(), before)
+        self.assertEqual(self.run_cli("add", "y")[1], "Added 2: y\n")
+
+    def test_add_due_without_value_is_usage_error(self):
+        self.assertEqual(self.run_usage_error("add", "x", "--due")[0], 2)
+
+    def test_list_shows_due_dates(self):
+        self.run_cli("add", "Buy milk")
+        self.run_cli("add", "Pay rent", "--due", "2026-12-01")
+        code, out, err = self.run_cli("list")
+        self.assertEqual(
+            (code, out, err),
+            (0, "[ ] 1  Buy milk\n[ ] 2  Pay rent  (due 2026-12-01)\n", ""),
+        )
+
+    def test_list_old_file_without_due_fields(self):
+        with open(self.path, "w", encoding="utf-8") as f:
+            json.dump({
+                "next_id": 3,
+                "tasks": [
+                    {"id": 1, "title": "Buy milk", "done": True},
+                    {"id": 2, "title": "Call the dentist", "done": False},
+                ],
+            }, f)
+        self.assertEqual(
+            self.run_cli("list"),
+            (0, "[x] 1  Buy milk\n[ ] 2  Call the dentist\n", ""),
+        )
+        self.assertEqual(
+            self.run_cli("add", "Pay rent", "--due", "2026-12-01")[1],
+            "Added 3: Pay rent (due 2026-12-01)\n",
+        )
+
+    def test_due_example_session(self):
+        # Chunk 4 example, after the Product vision session (1 done, 2 deleted).
+        for argv in (["add", "Buy milk"], ["add", "Call the dentist"],
+                     ["done", "1"], ["delete", "2"]):
+            self.run_cli(*argv)
+        steps = [
+            (["add", "Pay rent", "--due", "2026-12-01"], 0,
+             "Added 3: Pay rent (due 2026-12-01)\n", ""),
+            (["list"], 0, "[x] 1  Buy milk\n[ ] 3  Pay rent  (due 2026-12-01)\n", ""),
+            (["add", "Pay rent", "--due", "01/12/2026"], 1, "",
+             "Error: invalid due date '01/12/2026' (use YYYY-MM-DD)\n"),
         ]
         for argv, code, out, err in steps:
             self.assertEqual(self.run_cli(*argv), (code, out, err), argv)

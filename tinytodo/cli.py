@@ -15,6 +15,9 @@ def _build_parser():
 
     p_add = sub.add_parser("add", help="add a task")
     p_add.add_argument("title", nargs="+", help="task title (quotes optional)")
+    p_add.add_argument(
+        "--due", metavar="YYYY-MM-DD", help="optional due date, e.g. 2026-12-01"
+    )
 
     sub.add_parser("list", help="list all tasks")
 
@@ -29,7 +32,10 @@ def _build_parser():
 
 def _format_line(task):
     mark = "x" if task.get("done") else " "
-    return "[{}] {}  {}".format(mark, task["id"], task["title"])
+    line = "[{}] {}  {}".format(mark, task["id"], task["title"])
+    if task.get("due"):
+        line += "  (due {})".format(task["due"])
+    return line
 
 
 def main(argv=None):
@@ -37,8 +43,11 @@ def main(argv=None):
     args = _build_parser().parse_args(argv)
     try:
         if args.command == "add":
-            task = tasks.add_task(" ".join(args.title))
-            print("Added {}: {}".format(task["id"], task["title"]))
+            task = tasks.add_task(" ".join(args.title), due=args.due)
+            if task.get("due"):
+                print("Added {}: {} (due {})".format(task["id"], task["title"], task["due"]))
+            else:
+                print("Added {}: {}".format(task["id"], task["title"]))
         elif args.command == "list":
             items = tasks.list_tasks()
             if not items:

@@ -58,7 +58,7 @@ Error: no task with id 99
 | 1 | Storage: load and save the JSON file | DONE | — |
 | 2 | Task operations: add, list, done, delete | DONE | 1 |
 | 3 | Command-line interface | DONE | 2 |
-| 4 | Optional due dates | TODO | 3 |
+| 4 | Optional due dates | DONE | 3 |
 | 5 | `list --overdue` | TODO | 4 |
 
 ## Chunks
@@ -113,7 +113,7 @@ Error: no task with id 99
 
 ### Chunk 4 — Optional due dates
 
-**Status:** TODO
+**Status:** DONE
 
 **Goal:** Let a task have an optional due date, set when adding it and shown when listing.
 
@@ -127,14 +127,14 @@ $ python3 -m tinytodo add "Pay rent" --due 01/12/2026
 Error: invalid due date '01/12/2026' (use YYYY-MM-DD)
 ```
 
-- [ ] Tasks gain an optional `"due"` field: an ISO date string `"YYYY-MM-DD"` or `null`. Tasks saved without the field (older files) load as having no due date.
-- [ ] In `tinytodo/tasks.py`, `add_task(title, due=None)` accepts a `datetime.date`, an ISO string, or `None`; stores it as `"YYYY-MM-DD"` or `null`; an invalid date raises `ValueError`. Past dates are allowed.
-- [ ] In `tinytodo/cli.py`, `add` takes an optional `--due YYYY-MM-DD`. It may appear before or after the title words.
-- [ ] Output: `Added N: title (due YYYY-MM-DD)` when a due date is given; unchanged otherwise.
-- [ ] `list` appends `  (due YYYY-MM-DD)` (two spaces) to tasks that have one; tasks without a due date print exactly as before.
-- [ ] Invalid `--due` prints `Error: invalid due date '<value>' (use YYYY-MM-DD)` to stderr and exits 1, and nothing is saved.
-- [ ] Add tests to `tests/test_tasks.py` and `tests/test_cli.py`: add with/without due, invalid date, a data file with no `"due"` fields still lists correctly.
-- [ ] Update `README.md` with a `--due` example.
+- [x] Tasks gain an optional `"due"` field: an ISO date string `"YYYY-MM-DD"` or `null`. Tasks saved without the field (older files) load as having no due date.
+- [x] In `tinytodo/tasks.py`, `add_task(title, due=None)` accepts a `datetime.date`, an ISO string, or `None`; stores it as `"YYYY-MM-DD"` or `null`; an invalid date raises `ValueError`. Past dates are allowed.
+- [x] In `tinytodo/cli.py`, `add` takes an optional `--due YYYY-MM-DD`. It may appear before or after the title words.
+- [x] Output: `Added N: title (due YYYY-MM-DD)` when a due date is given; unchanged otherwise.
+- [x] `list` appends `  (due YYYY-MM-DD)` (two spaces) to tasks that have one; tasks without a due date print exactly as before.
+- [x] Invalid `--due` prints `Error: invalid due date '<value>' (use YYYY-MM-DD)` to stderr and exits 1, and nothing is saved.
+- [x] Add tests to `tests/test_tasks.py` and `tests/test_cli.py`: add with/without due, invalid date, a data file with no `"due"` fields still lists correctly.
+- [x] Update `README.md` with a `--due` example.
 
 **Acceptance:** The example above works line for line, the Product vision example session still produces exactly the same output, and the test command passes.
 
@@ -176,4 +176,5 @@ No overdue tasks.
 - 2026-12-01 16:45 — Chunk 1 DONE — storage module (data_path, load, save with atomic replace, StorageError on corrupt JSON) + tests; reviewer PASS (tests: 6 passed)
 - 2026-12-01 16:52 — Chunk 2 DONE — tasks module (add_task, list_tasks, mark_done, delete_task, TaskNotFound; ids never reused) + tests; reviewer PASS (tests: 14 passed)
 - 2026-12-01 16:55 — Chunk 3 DONE — argparse CLI (add/list/done/delete, errors to stderr exit 1), __main__.py, README; example session matches line for line; reviewer PASS (tests: 30 passed)
+- 2026-12-01 17:03 — Chunk 4 DONE — optional "due" field, add_task(title, due), `add --due` before/after title, due shown in add/list, invalid date errors without saving, README; vision session unchanged; reviewer PASS (tests: 47 passed)
 <!-- LOG END -->

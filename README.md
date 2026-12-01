@@ -25,6 +25,20 @@ Error: no task with id 99
 
 Quotes around the title are optional: `python3 -m tinytodo add Buy milk` works too.
 
+### Due dates
+
+Give a task an optional due date with `--due YYYY-MM-DD` (before or after the title):
+
+```text
+$ python3 -m tinytodo add "Pay rent" --due 2026-12-01
+Added 3: Pay rent (due 2026-12-01)
+$ python3 -m tinytodo list
+[x] 1  Buy milk
+[ ] 3  Pay rent  (due 2026-12-01)
+$ python3 -m tinytodo add "Pay rent" --due 01/12/2026
+Error: invalid due date '01/12/2026' (use YYYY-MM-DD)
+```
+
 Tasks are saved in `tinytodo.json` in the current directory, or in the file named by the
 `TINYTODO_FILE` environment variable.
 
