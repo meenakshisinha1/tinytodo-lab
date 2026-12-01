@@ -56,7 +56,7 @@ Error: no task with id 99
 | # | Chunk | Status | Depends on |
 |---|-------|--------|------------|
 | 1 | Storage: load and save the JSON file | DONE | — |
-| 2 | Task operations: add, list, done, delete | TODO | 1 |
+| 2 | Task operations: add, list, done, delete | DONE | 1 |
 | 3 | Command-line interface | TODO | 2 |
 | 4 | Optional due dates | TODO | 3 |
 | 5 | `list --overdue` | TODO | 4 |
@@ -80,17 +80,17 @@ Error: no task with id 99
 
 ### Chunk 2 — Task operations: add, list, done, delete
 
-**Status:** TODO
+**Status:** DONE
 
 **Goal:** The four to-do operations as plain functions on top of storage, with no printing or argument parsing.
 
-- [ ] In `tinytodo/tasks.py`, add `add_task(title)` → returns the new task; strips whitespace; rejects an empty title with `ValueError`; uses and increments `next_id`.
-- [ ] Add `list_tasks()` → returns all tasks in id order.
-- [ ] Add `mark_done(task_id)` → sets `done` to `true` and returns the task; marking an already-done task is fine (no error).
-- [ ] Add `delete_task(task_id)` → removes the task and returns it; ids are not reused afterwards.
-- [ ] Unknown ids raise `TaskNotFound` (a custom exception) in `mark_done` and `delete_task`.
-- [ ] Every operation that changes data saves it via `storage.save`.
-- [ ] Write `tests/test_tasks.py` covering each function, empty title, unknown id, and "delete then add gets a fresh id".
+- [x] In `tinytodo/tasks.py`, add `add_task(title)` → returns the new task; strips whitespace; rejects an empty title with `ValueError`; uses and increments `next_id`.
+- [x] Add `list_tasks()` → returns all tasks in id order.
+- [x] Add `mark_done(task_id)` → sets `done` to `true` and returns the task; marking an already-done task is fine (no error).
+- [x] Add `delete_task(task_id)` → removes the task and returns it; ids are not reused afterwards.
+- [x] Unknown ids raise `TaskNotFound` (a custom exception) in `mark_done` and `delete_task`.
+- [x] Every operation that changes data saves it via `storage.save`.
+- [x] Write `tests/test_tasks.py` covering each function, empty title, unknown id, and "delete then add gets a fresh id".
 
 **Acceptance:** Test command passes; in a Python shell, `add_task("Buy milk")`, `mark_done(1)`, then `list_tasks()` shows the task with `done: True`, and `tinytodo.json` on disk matches.
 
@@ -174,4 +174,5 @@ No overdue tasks.
 
 <!-- LOG START -->
 - 2026-12-01 16:45 — Chunk 1 DONE — storage module (data_path, load, save with atomic replace, StorageError on corrupt JSON) + tests; reviewer PASS (tests: 6 passed)
+- 2026-12-01 16:52 — Chunk 2 DONE — tasks module (add_task, list_tasks, mark_done, delete_task, TaskNotFound; ids never reused) + tests; reviewer PASS (tests: 14 passed)
 <!-- LOG END -->
