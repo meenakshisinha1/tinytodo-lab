@@ -82,3 +82,31 @@ def delete_task(task_id):
     data["tasks"].remove(task)
     storage.save(data)
     return task
+
+
+def _today():
+    """Return today's date (a separate function so tests can patch it)."""
+    return datetime.date.today()
+
+
+def _due_date(task):
+    """Return the task's due date as a datetime.date, or None if it has none."""
+    due = task.get("due")
+    if not due:
+        return None
+    try:
+        return datetime.date.fromisoformat(due)
+    except (TypeError, ValueError):
+        return None
+
+
+def overdue_tasks(today=None):
+    """Return tasks not done whose due date is strictly before today, in id order."""
+    if today is None:
+        today = _today()
+    result = []
+    for task in list_tasks():
+        due = _due_date(task)
+        if not task.get("done") and due is not None and due < today:
+            result.append(task)
+    return result

@@ -19,7 +19,12 @@ def _build_parser():
         "--due", metavar="YYYY-MM-DD", help="optional due date, e.g. 2026-12-01"
     )
 
-    sub.add_parser("list", help="list all tasks")
+    p_list = sub.add_parser("list", help="list all tasks")
+    p_list.add_argument(
+        "--overdue",
+        action="store_true",
+        help="only show tasks past their due date that are not done",
+    )
 
     p_done = sub.add_parser("done", help="mark a task done")
     p_done.add_argument("id", type=int, help="task id")
@@ -48,6 +53,12 @@ def main(argv=None):
                 print("Added {}: {} (due {})".format(task["id"], task["title"], task["due"]))
             else:
                 print("Added {}: {}".format(task["id"], task["title"]))
+        elif args.command == "list" and args.overdue:
+            items = tasks.overdue_tasks()
+            if not items:
+                print("No overdue tasks.")
+            for task in items:
+                print(_format_line(task))
         elif args.command == "list":
             items = tasks.list_tasks()
             if not items:

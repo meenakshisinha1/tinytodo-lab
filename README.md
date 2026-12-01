@@ -39,6 +39,17 @@ $ python3 -m tinytodo add "Pay rent" --due 01/12/2026
 Error: invalid due date '01/12/2026' (use YYYY-MM-DD)
 ```
 
+### Overdue tasks
+
+`list --overdue` shows only tasks that are not done and whose due date is before today:
+
+```text
+$ python3 -m tinytodo list --overdue      # today is 2026-12-05
+[ ] 3  Pay rent  (due 2026-12-01)
+$ python3 -m tinytodo list --overdue      # nothing late
+No overdue tasks.
+```
+
 Tasks are saved in `tinytodo.json` in the current directory, or in the file named by the
 `TINYTODO_FILE` environment variable.
 

@@ -1,13 +1,15 @@
 """Tests for tinytodo.cli."""
 
 import contextlib
+import datetime
 import io
 import json
 import os
 import tempfile
 import unittest
+from unittest import mock
 
-from tinytodo import cli
+from tinytodo import cli, tasks
 
 
 class CliTestCase(unittest.TestCase):
@@ -237,6 +239,72 @@ class CliTestCase(unittest.TestCase):
         ]
         for argv, code, out, err in steps:
             self.assertEqual(self.run_cli(*argv), (code, out, err), argv)
+
+
+    # --- list --overdue (Chunk 5) ---
+
+    def run_overdue(self, today=datetime.date(2026, 12, 5)):
+        with mock.patch.object(tasks, "_today", return_value=today):
+            return self.run_cli("list", "--overdue")
+
+    def test_overdue_due_yesterday_shown(self):
+        self.run_cli("add", "Pay rent", "--due", "2026-12-04")
+        self.assertEqual(
+            self.run_overdue(), (0, "[ ] 1  Pay rent  (due 2026-12-04)\n", "")
+        )
+
+    def test_overdue_due_today_not_shown(self):
+        self.run_cli("add", "Today", "--due", "2026-12-05")
+        self.assertEqual(self.run_overdue(), (0, "No overdue tasks.\n", ""))
+
+    def test_overdue_due_tomorrow_not_shown(self):
+        self.run_cli("add", "Tomorrow", "--due", "2026-12-06")
+        self.assertEqual(self.run_overdue(), (0, "No overdue tasks.\n", ""))
+
+    def test_overdue_done_and_past_due_not_shown(self):
+        self.run_cli("add", "Late", "--due", "2026-12-01")
+        self.run_cli("done", "1")
+        self.assertEqual(self.run_overdue(), (0, "No overdue tasks.\n", ""))
+
+    def test_overdue_no_due_date_not_shown(self):
+        self.run_cli("add", "Whenever")
+        self.assertEqual(self.run_overdue(), (0, "No overdue tasks.\n", ""))
+
+    def test_overdue_empty_list_message(self):
+        self.assertEqual(self.run_overdue(), (0, "No overdue tasks.\n", ""))
+
+    def test_overdue_acceptance_scenario(self):
+        today = datetime.date(2026, 12, 5)
+        self.run_cli("add", "Late", "--due", "2026-12-04")
+        self.run_cli("add", "Today", "--due", "2026-12-05")
+        self.run_cli("add", "Late but done", "--due", "2026-12-04")
+        self.run_cli("done", "3")
+        self.run_cli("add", "Whenever")
+        self.assertEqual(
+            self.run_overdue(today), (0, "[ ] 1  Late  (due 2026-12-04)\n", "")
+        )
+        # plain list is unchanged and still shows everything
+        self.assertEqual(
+            self.run_cli("list"),
+            (0, "[ ] 1  Late  (due 2026-12-04)\n"
+                "[ ] 2  Today  (due 2026-12-05)\n"
+                "[x] 3  Late but done  (due 2026-12-04)\n"
+                "[ ] 4  Whenever\n", ""),
+        )
+
+    def test_overdue_old_file_without_due_fields(self):
+        with open(self.path, "w", encoding="utf-8") as f:
+            json.dump({
+                "next_id": 3,
+                "tasks": [
+                    {"id": 1, "title": "Buy milk", "done": True},
+                    {"id": 2, "title": "Call the dentist", "done": False},
+                ],
+            }, f)
+        self.assertEqual(self.run_overdue(), (0, "No overdue tasks.\n", ""))
+
+    def test_list_empty_without_flag_unchanged(self):
+        self.assertEqual(self.run_cli("list"), (0, "No tasks yet.\n", ""))
 
 
 if __name__ == "__main__":

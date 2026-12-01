@@ -2,6 +2,7 @@ import datetime
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 from tinytodo import storage, tasks
 
@@ -134,6 +135,59 @@ class TasksTestCase(unittest.TestCase):
         self.assertEqual(tasks.mark_done(2)["done"], True)
         self.assertEqual(tasks.add_task("c", due="2026-12-01")["id"], 3)
         self.assertEqual(tasks.delete_task(1)["title"], "a")
+
+
+    # --- overdue (Chunk 5) ---
+
+    TODAY = datetime.date(2026, 12, 5)
+
+    def test_overdue_due_yesterday_is_overdue(self):
+        tasks.add_task("late", due="2026-12-04")
+        self.assertEqual([t["id"] for t in tasks.overdue_tasks(today=self.TODAY)], [1])
+
+    def test_overdue_due_today_is_not(self):
+        tasks.add_task("today", due="2026-12-05")
+        self.assertEqual(tasks.overdue_tasks(today=self.TODAY), [])
+
+    def test_overdue_due_tomorrow_is_not(self):
+        tasks.add_task("tomorrow", due="2026-12-06")
+        self.assertEqual(tasks.overdue_tasks(today=self.TODAY), [])
+
+    def test_overdue_done_and_past_due_is_not(self):
+        tasks.add_task("late but done", due="2026-12-01")
+        tasks.mark_done(1)
+        self.assertEqual(tasks.overdue_tasks(today=self.TODAY), [])
+
+    def test_overdue_no_due_date_is_not(self):
+        tasks.add_task("whenever")
+        self.assertEqual(tasks.overdue_tasks(today=self.TODAY), [])
+
+    def test_overdue_empty_list(self):
+        self.assertEqual(tasks.overdue_tasks(today=self.TODAY), [])
+
+    def test_overdue_mixed_in_id_order(self):
+        storage.save({
+            "next_id": 6,
+            "tasks": [
+                {"id": 5, "title": "e", "done": False, "due": "2026-11-30"},
+                {"id": 1, "title": "a", "done": False},  # old file: no "due"
+                {"id": 3, "title": "c", "done": False, "due": "2026-12-04"},
+                {"id": 2, "title": "b", "done": True, "due": "2026-12-01"},
+                {"id": 4, "title": "d", "done": False, "due": "2026-12-05"},
+            ],
+        })
+        self.assertEqual(
+            [t["id"] for t in tasks.overdue_tasks(today=self.TODAY)], [3, 5]
+        )
+
+    def test_overdue_defaults_to_today(self):
+        tasks.add_task("late", due="2026-12-04")
+        tasks.add_task("today", due="2026-12-05")
+        with mock.patch.object(tasks, "_today", return_value=self.TODAY):
+            self.assertEqual([t["id"] for t in tasks.overdue_tasks()], [1])
+        with mock.patch.object(tasks, "_today",
+                               return_value=datetime.date(2026, 12, 6)):
+            self.assertEqual([t["id"] for t in tasks.overdue_tasks()], [1, 2])
 
 
 if __name__ == "__main__":

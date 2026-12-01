@@ -59,7 +59,7 @@ Error: no task with id 99
 | 2 | Task operations: add, list, done, delete | DONE | 1 |
 | 3 | Command-line interface | DONE | 2 |
 | 4 | Optional due dates | DONE | 3 |
-| 5 | `list --overdue` | TODO | 4 |
+| 5 | `list --overdue` | DONE | 4 |
 
 ## Chunks
 
@@ -140,7 +140,7 @@ Error: invalid due date '01/12/2026' (use YYYY-MM-DD)
 
 ### Chunk 5 — `list --overdue`
 
-**Status:** TODO
+**Status:** DONE
 
 **Goal:** Show only the tasks that are past their due date and not done yet.
 
@@ -151,12 +151,12 @@ $ python3 -m tinytodo list --overdue      # nothing late
 No overdue tasks.
 ```
 
-- [ ] In `tinytodo/tasks.py`, add `overdue_tasks(today=None)`: tasks that are **not done** and whose due date is **strictly before** `today` (default `datetime.date.today()`), in id order. Tasks due today, without a due date, or already done are not overdue. The `today` parameter exists so tests don't depend on the real date.
-- [ ] In `tinytodo/cli.py`, add a `--overdue` flag to `list`, using the same line format as `list`.
-- [ ] When nothing is overdue, print `No overdue tasks.` and exit 0.
-- [ ] Plain `list` (without the flag) is unchanged.
-- [ ] Add tests: due yesterday (overdue), due today (not), due tomorrow (not), done and past due (not), no due date (not), empty list message. Tests pass a fixed `today` or patch the date. They never rely on the real clock.
-- [ ] Update `README.md` with a `list --overdue` example.
+- [x] In `tinytodo/tasks.py`, add `overdue_tasks(today=None)`: tasks that are **not done** and whose due date is **strictly before** `today` (default `datetime.date.today()`), in id order. Tasks due today, without a due date, or already done are not overdue. The `today` parameter exists so tests don't depend on the real date.
+- [x] In `tinytodo/cli.py`, add a `--overdue` flag to `list`, using the same line format as `list`.
+- [x] When nothing is overdue, print `No overdue tasks.` and exit 0.
+- [x] Plain `list` (without the flag) is unchanged.
+- [x] Add tests: due yesterday (overdue), due today (not), due tomorrow (not), done and past due (not), no due date (not), empty list message. Tests pass a fixed `today` or patch the date. They never rely on the real clock.
+- [x] Update `README.md` with a `list --overdue` example.
 
 **Acceptance:** Add one task due yesterday, one due today, one due yesterday then marked done, and one with no due date. `list --overdue` shows only the first one, and the test command passes.
 
@@ -177,4 +177,5 @@ No overdue tasks.
 - 2026-12-01 16:52 — Chunk 2 DONE — tasks module (add_task, list_tasks, mark_done, delete_task, TaskNotFound; ids never reused) + tests; reviewer PASS (tests: 14 passed)
 - 2026-12-01 16:55 — Chunk 3 DONE — argparse CLI (add/list/done/delete, errors to stderr exit 1), __main__.py, README; example session matches line for line; reviewer PASS (tests: 30 passed)
 - 2026-12-01 17:03 — Chunk 4 DONE — optional "due" field, add_task(title, due), `add --due` before/after title, due shown in add/list, invalid date errors without saving, README; vision session unchanged; reviewer PASS (tests: 47 passed)
+- 2026-12-01 17:27 — Chunk 5 DONE — overdue_tasks(today=None) (not done, due strictly before today, id order), `list --overdue` with `No overdue tasks.`, plain list unchanged, README; acceptance scenario verified; reviewer PASS (tests: 64 passed)
 <!-- LOG END -->
