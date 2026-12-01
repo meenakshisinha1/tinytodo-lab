@@ -53,6 +53,31 @@ No overdue tasks.
 Tasks are saved in `tinytodo.json` in the current directory, or in the file named by the
 `TINYTODO_FILE` environment variable.
 
+## Web API
+
+`python3 -m tinytodo serve [--port N]` starts a small local JSON API on `127.0.0.1`
+(default port 8765) that works on the same data file as the command line. Ctrl+C stops it.
+
+```text
+$ python3 -m tinytodo serve
+Serving tinytodo at http://127.0.0.1:8765/ (press Ctrl+C to stop)
+$ curl -s -X POST -H 'Content-Type: application/json' -d '{"title":"Test"}' http://127.0.0.1:8765/api/tasks
+{"id": 1, "title": "Test", "done": false, "due": null, "overdue": false}
+$ curl -s http://127.0.0.1:8765/api/tasks
+{"tasks": [{"id": 1, "title": "Test", "done": false, "due": null, "overdue": false}]}
+```
+
+| Request | Result |
+|---------|--------|
+| `GET /api/tasks` | 200 `{"tasks": [...]}` in id order |
+| `POST /api/tasks` with `{"title": "...", "due": "YYYY-MM-DD"}` (`due` optional) | 201 with the new task |
+| `POST /api/tasks/<id>/done` | 200 with the task |
+| `DELETE /api/tasks/<id>` | 200 with the deleted task |
+
+`POST` requests must send `Content-Type: application/json`. Errors come back as
+`{"error": "<message>"}`: 400 (empty title, invalid due date, bad JSON), 404 (unknown id or path),
+415 (wrong Content-Type), 500 (unreadable data file).
+
 ## Tests
 
 ```bash
