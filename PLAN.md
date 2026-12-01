@@ -7,6 +7,8 @@
 `tinytodo` is a tiny command-line to-do list for one person. You can add a task, list tasks,
 mark one done, and delete one. Tasks are saved in a local JSON file so they survive between runs.
 No accounts, no sync, no dependencies — just Python 3.
+There is also a small local web page (`python3 -m tinytodo serve`) for people who prefer
+clicking to typing. It works on the same `tinytodo.json` file as the command line.
 
 Example session:
 
@@ -35,6 +37,10 @@ Error: no task with id 99
 - **Folders:**
   - `tinytodo/` — the package (`__init__.py`, `storage.py`, `tasks.py`, `cli.py`, `__main__.py`).
   - `tests/` — `unittest` tests, one file per module (`test_storage.py`, `test_tasks.py`, `test_cli.py`), plus `tests/__init__.py`.
+  - From Chunk 6: `tinytodo/web.py` (web server) and `tests/test_web.py`. From Chunk 7: `tinytodo/static/index.html` (the page).
+- **Web UI rules:** standard library only (`http.server`, `json`, `urllib` in tests). No JavaScript frameworks, no CDNs or
+  other external URLs: the page must work offline. The server listens on `127.0.0.1` only, never on all interfaces.
+  All task logic stays in `tasks.py`; the web layer only calls it.
 - **Data file:** `tinytodo.json` in the current working directory, unless the `TINYTODO_FILE`
   environment variable gives another path. Format:
   `{"next_id": 3, "tasks": [{"id": 1, "title": "Buy milk", "done": false}]}`.
@@ -60,6 +66,8 @@ Error: no task with id 99
 | 3 | Command-line interface | DONE | 2 |
 | 4 | Optional due dates | DONE | 3 |
 | 5 | `list --overdue` | DONE | 4 |
+| 6 | Web server and JSON API (`serve`) | TODO | 5 |
+| 7 | Web page UI | TODO | 6 |
 
 ## Chunks
 
@@ -160,13 +168,61 @@ No overdue tasks.
 
 **Acceptance:** Add one task due yesterday, one due today, one due yesterday then marked done, and one with no due date. `list --overdue` shows only the first one, and the test command passes.
 
+### Chunk 6 — Web server and JSON API (`serve`)
+
+**Status:** TODO
+
+**Goal:** A local web server that exposes the task operations as a small JSON API, so a page (Chunk 7) can use them. No HTML yet.
+
+```text
+$ python3 -m tinytodo serve
+Serving tinytodo at http://127.0.0.1:8765/ (press Ctrl+C to stop)
+$ curl -s http://127.0.0.1:8765/api/tasks          # in another terminal
+{"tasks": [{"id": 1, "title": "Buy milk", "done": true, "due": null, "overdue": false}]}
+```
+
+- [ ] In `tinytodo/web.py`, add `make_server(port=8765)` returning an `http.server.ThreadingHTTPServer` bound to `127.0.0.1` with a request handler. Port `0` must work (picks a free port, for tests).
+- [ ] API, all bodies JSON (`Content-Type: application/json`):
+  - `GET /api/tasks` → 200 `{"tasks": [...]}` in id order; each task has `id`, `title`, `done`, `due` (string or `null`) and `overdue` (bool, from `tasks.overdue_tasks()`).
+  - `POST /api/tasks` with `{"title": "...", "due": "YYYY-MM-DD"}` (`due` optional) → 201 with the new task.
+  - `POST /api/tasks/<id>/done` → 200 with the task.
+  - `DELETE /api/tasks/<id>` → 200 with the deleted task.
+- [ ] Errors return JSON `{"error": "<message>"}`: 400 for empty title, invalid due date or a body that isn't valid JSON; 404 for an unknown task id or unknown path; 415 if a `POST` doesn't send `Content-Type: application/json` (this stops other websites from posting to it with a plain form); 500 for `StorageError`. Messages match the CLI's wording where one exists.
+- [ ] Every request reads the data file fresh (through `tasks.py`), so changes made with the CLI while the server runs show up on the next request.
+- [ ] In `tinytodo/cli.py`, add `serve [--port N]` (default 8765). It prints the line shown above, runs until Ctrl+C, then prints `Stopped.` and exits 0. A port that's already in use prints `Error: port N is already in use` and exits 1.
+- [ ] Write `tests/test_web.py`: start the server on port 0 in a background thread with a temp `TINYTODO_FILE`, call it with `urllib.request`, and cover every endpoint, every error code above, and "a task added via `tasks.add_task` appears in `GET /api/tasks`". Shut the server down in `tearDown`.
+- [ ] Update `README.md` with a short "Web API" section.
+
+**Acceptance:** Run `python3 -m tinytodo serve`; in a second terminal, `curl` adds a task (`curl -s -X POST -H 'Content-Type: application/json' -d '{"title":"Test"}' http://127.0.0.1:8765/api/tasks`), and `python3 -m tinytodo list` then shows it. Ctrl+C stops the server cleanly. The test command passes.
+
+### Chunk 7 — Web page UI
+
+**Status:** TODO
+
+**Goal:** A single, simple page at `http://127.0.0.1:8765/` that does everything the command line does, using the Chunk 6 API.
+
+- [ ] Add `tinytodo/static/index.html`: one file with its HTML, CSS and plain JavaScript inline. `GET /` serves it as `text/html; charset=utf-8`. Any other non-API path returns 404.
+- [ ] The page shows the task list: a checkbox, the id, the title, the due date (if any) and a **Delete** button on each row. Titles are inserted as text, never as HTML, so a title like `<b>hi</b>` shows literally.
+- [ ] Ticking the checkbox marks the task done. Done tasks are shown struck through and dimmed, with the checkbox ticked and disabled (un-doing is not supported, same as the CLI).
+- [ ] Overdue tasks are highlighted in red **and** carry the word "overdue", so the highlight doesn't rely on colour alone.
+- [ ] An add form at the top has a title box, an optional date picker (`<input type="date">`) and an **Add** button. Pressing Enter in the title box also adds. After adding, the form clears and the list refreshes.
+- [ ] A **Show overdue only** toggle filters the list in the page.
+- [ ] Empty states: `No tasks yet.`, and `No overdue tasks.` when the filter is on and nothing is late.
+- [ ] API errors (e.g. empty title) are shown as a visible message on the page, not only in the browser console.
+- [ ] The page is usable at phone width and with the keyboard alone (tab to each control, labels on inputs).
+- [ ] Tests in `tests/test_web.py`: `GET /` returns 200 HTML containing the add form; the page contains no `http://` or `https://` URLs (offline rule); unknown path returns 404.
+- [ ] Update `README.md`: how to start the page, with a one-line description of what it does.
+
+**Acceptance:** Run `python3 -m tinytodo serve` and open `http://127.0.0.1:8765/`. Add a task with a due date of yesterday: it shows in red marked "overdue". Tick it: it turns struck through and stops being overdue. Delete it: it disappears. Add a task with the CLI and reload the page: it appears. The test command passes.
+
 ## Open questions / ideas
 
 - Should `list` hide done tasks by default (with `--all` to show them)?
 - An `undo`/`reopen` command to un-mark a done task?
 - Editing a task's title (`edit <id> <new title>`)?
 - Priorities — probably out of scope for "tiny".
-- Colours someday? e.g. overdue tasks in red, done tasks dimmed. Open points: only when output is a terminal (`sys.stdout.isatty()`), respect the `NO_COLOR` environment variable, and whether to add a `--no-color` flag. Windows terminals may need extra care.
+- Colours in the **terminal** someday? (The web page in Chunk 7 has its own colours.) e.g. overdue tasks in red, done tasks dimmed. Open points: only when output is a terminal (`sys.stdout.isatty()`), respect the `NO_COLOR` environment variable, and whether to add a `--no-color` flag. Windows terminals may need extra care.
+- Web UI extras, not planned yet: editing a title on the page, live refresh when the CLI changes the file (today you reload), a dark theme, opening the browser automatically on `serve`.
 - Relative due dates (`--due tomorrow`, `--due +3d`)? Changing or clearing a due date on an existing task?
 - Installing as a real `tinytodo` command (a `pyproject.toml` entry point) instead of `python3 -m tinytodo`.
 
