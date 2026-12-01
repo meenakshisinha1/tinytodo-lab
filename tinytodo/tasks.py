@@ -100,13 +100,16 @@ def _due_date(task):
         return None
 
 
+def is_overdue(task, today=None):
+    """Return True if the task is not done and its due date is strictly before today."""
+    if today is None:
+        today = _today()
+    due = _due_date(task)
+    return not task.get("done") and due is not None and due < today
+
+
 def overdue_tasks(today=None):
     """Return tasks not done whose due date is strictly before today, in id order."""
     if today is None:
         today = _today()
-    result = []
-    for task in list_tasks():
-        due = _due_date(task)
-        if not task.get("done") and due is not None and due < today:
-            result.append(task)
-    return result
+    return [task for task in list_tasks() if is_overdue(task, today)]

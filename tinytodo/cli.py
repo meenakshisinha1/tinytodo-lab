@@ -1,6 +1,7 @@
 """Command-line interface for tinytodo: python3 -m tinytodo <command> ..."""
 
 import argparse
+import errno
 import sys
 
 from tinytodo import storage, tasks
@@ -32,7 +33,42 @@ def _build_parser():
     p_delete = sub.add_parser("delete", help="delete a task")
     p_delete.add_argument("id", type=int, help="task id")
 
+    p_serve = sub.add_parser("serve", help="start the local web server")
+    p_serve.add_argument(
+        "--port", type=int, default=8765, help="port to listen on (default 8765)"
+    )
+
     return parser
+
+
+def _serve(port):
+    """Run the web server on 127.0.0.1:port until Ctrl+C. Returns an exit code."""
+    from tinytodo import web
+
+    try:
+        server = web.make_server(port)
+    except OverflowError:
+        print("Error: port must be between 0 and 65535", file=sys.stderr)
+        return 1
+    except OSError as exc:
+        if exc.errno == errno.EADDRINUSE:
+            print("Error: port {} is already in use".format(port), file=sys.stderr)
+        else:
+            print("Error: {}".format(exc), file=sys.stderr)
+        return 1
+    actual_port = server.server_address[1]
+    print(
+        "Serving tinytodo at http://127.0.0.1:{}/ (press Ctrl+C to stop)".format(actual_port),
+        flush=True,
+    )
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    print("Stopped.")
+    return 0
 
 
 def _format_line(task):
@@ -46,6 +82,8 @@ def _format_line(task):
 def main(argv=None):
     """Run the CLI with the given arguments. Returns an exit code."""
     args = _build_parser().parse_args(argv)
+    if args.command == "serve":
+        return _serve(args.port)
     try:
         if args.command == "add":
             task = tasks.add_task(" ".join(args.title), due=args.due)

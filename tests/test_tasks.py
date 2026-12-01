@@ -190,5 +190,14 @@ class TasksTestCase(unittest.TestCase):
             self.assertEqual([t["id"] for t in tasks.overdue_tasks()], [1, 2])
 
 
+    def test_is_overdue_single_task(self):
+        def t(due, done=False):
+            return {"id": 1, "title": "x", "done": done, "due": due}
+        self.assertTrue(tasks.is_overdue(t("2026-12-04"), today=self.TODAY))
+        self.assertFalse(tasks.is_overdue(t("2026-12-05"), today=self.TODAY))
+        self.assertFalse(tasks.is_overdue(t("2026-12-04", done=True), today=self.TODAY))
+        self.assertFalse(tasks.is_overdue(t(None), today=self.TODAY))
+        self.assertFalse(tasks.is_overdue({"id": 1, "title": "old", "done": False}, today=self.TODAY))
+
 if __name__ == "__main__":
     unittest.main()

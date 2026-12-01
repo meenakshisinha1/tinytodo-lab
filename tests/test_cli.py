@@ -4,7 +4,10 @@ import contextlib
 import datetime
 import io
 import json
+import http.server
 import os
+import re
+import socket
 import tempfile
 import unittest
 from unittest import mock
@@ -306,6 +309,46 @@ class CliTestCase(unittest.TestCase):
     def test_list_empty_without_flag_unchanged(self):
         self.assertEqual(self.run_cli("list"), (0, "No tasks yet.\n", ""))
 
+
+    # --- serve ---
+
+    def test_serve_ctrl_c_stops_cleanly(self):
+        with mock.patch.object(
+            http.server.ThreadingHTTPServer, "serve_forever", side_effect=KeyboardInterrupt
+        ):
+            code, out, err = self.run_cli("serve", "--port", "0")
+        self.assertEqual((code, err), (0, ""))
+        lines = out.splitlines()
+        self.assertEqual(len(lines), 2)
+        self.assertRegex(
+            lines[0],
+            r"^Serving tinytodo at http://127\.0\.0\.1:\d+/ \(press Ctrl\+C to stop\)$",
+        )
+        self.assertNotEqual(re.search(r":(\d+)/", lines[0]).group(1), "0")
+        self.assertEqual(lines[1], "Stopped.")
+
+    def test_serve_default_port_is_8765(self):
+        with mock.patch("tinytodo.web.make_server") as make_server:
+            make_server.return_value.server_address = ("127.0.0.1", 8765)
+            make_server.return_value.serve_forever.side_effect = KeyboardInterrupt
+            code, out, _ = self.run_cli("serve")
+        make_server.assert_called_once_with(8765)
+        make_server.return_value.server_close.assert_called_once_with()
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            out,
+            "Serving tinytodo at http://127.0.0.1:8765/ (press Ctrl+C to stop)\nStopped.\n",
+        )
+
+    def test_serve_port_in_use(self):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.bind(("127.0.0.1", 0))
+            sock.listen(1)
+            port = sock.getsockname()[1]
+            code, out, err = self.run_cli("serve", "--port", str(port))
+        self.assertEqual(
+            (code, out, err), (1, "", "Error: port {} is already in use\n".format(port))
+        )
 
 if __name__ == "__main__":
     unittest.main()

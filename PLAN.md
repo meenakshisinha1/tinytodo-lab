@@ -66,7 +66,7 @@ Error: no task with id 99
 | 3 | Command-line interface | DONE | 2 |
 | 4 | Optional due dates | DONE | 3 |
 | 5 | `list --overdue` | DONE | 4 |
-| 6 | Web server and JSON API (`serve`) | IN PROGRESS | 5 |
+| 6 | Web server and JSON API (`serve`) | DONE | 5 |
 | 7 | Web page UI | TODO | 6 |
 
 ## Chunks
@@ -170,7 +170,7 @@ No overdue tasks.
 
 ### Chunk 6 — Web server and JSON API (`serve`)
 
-**Status:** IN PROGRESS
+**Status:** DONE
 
 **Goal:** A local web server that exposes the task operations as a small JSON API, so a page (Chunk 7) can use them. No HTML yet.
 
@@ -181,17 +181,17 @@ $ curl -s http://127.0.0.1:8765/api/tasks          # in another terminal
 {"tasks": [{"id": 1, "title": "Buy milk", "done": true, "due": null, "overdue": false}]}
 ```
 
-- [ ] In `tinytodo/web.py`, add `make_server(port=8765)` returning an `http.server.ThreadingHTTPServer` bound to `127.0.0.1` with a request handler. Port `0` must work (picks a free port, for tests).
-- [ ] API, all bodies JSON (`Content-Type: application/json`):
+- [x] In `tinytodo/web.py`, add `make_server(port=8765)` returning an `http.server.ThreadingHTTPServer` bound to `127.0.0.1` with a request handler. Port `0` must work (picks a free port, for tests).
+- [x] API, all bodies JSON (`Content-Type: application/json`):
   - `GET /api/tasks` → 200 `{"tasks": [...]}` in id order; each task has `id`, `title`, `done`, `due` (string or `null`) and `overdue` (bool, from `tasks.overdue_tasks()`).
   - `POST /api/tasks` with `{"title": "...", "due": "YYYY-MM-DD"}` (`due` optional) → 201 with the new task.
   - `POST /api/tasks/<id>/done` → 200 with the task.
   - `DELETE /api/tasks/<id>` → 200 with the deleted task.
-- [ ] Errors return JSON `{"error": "<message>"}`: 400 for empty title, invalid due date or a body that isn't valid JSON; 404 for an unknown task id or unknown path; 415 if a `POST` doesn't send `Content-Type: application/json` (this stops other websites from posting to it with a plain form); 500 for `StorageError`. Messages match the CLI's wording where one exists.
-- [ ] Every request reads the data file fresh (through `tasks.py`), so changes made with the CLI while the server runs show up on the next request.
-- [ ] In `tinytodo/cli.py`, add `serve [--port N]` (default 8765). It prints the line shown above, runs until Ctrl+C, then prints `Stopped.` and exits 0. A port that's already in use prints `Error: port N is already in use` and exits 1.
-- [ ] Write `tests/test_web.py`: start the server on port 0 in a background thread with a temp `TINYTODO_FILE`, call it with `urllib.request`, and cover every endpoint, every error code above, and "a task added via `tasks.add_task` appears in `GET /api/tasks`". Shut the server down in `tearDown`.
-- [ ] Update `README.md` with a short "Web API" section.
+- [x] Errors return JSON `{"error": "<message>"}`: 400 for empty title, invalid due date or a body that isn't valid JSON; 404 for an unknown task id or unknown path; 415 if a `POST` doesn't send `Content-Type: application/json` (this stops other websites from posting to it with a plain form); 500 for `StorageError`. Messages match the CLI's wording where one exists.
+- [x] Every request reads the data file fresh (through `tasks.py`), so changes made with the CLI while the server runs show up on the next request.
+- [x] In `tinytodo/cli.py`, add `serve [--port N]` (default 8765). It prints the line shown above, runs until Ctrl+C, then prints `Stopped.` and exits 0. A port that's already in use prints `Error: port N is already in use` and exits 1.
+- [x] Write `tests/test_web.py`: start the server on port 0 in a background thread with a temp `TINYTODO_FILE`, call it with `urllib.request`, and cover every endpoint, every error code above, and "a task added via `tasks.add_task` appears in `GET /api/tasks`". Shut the server down in `tearDown`.
+- [x] Update `README.md` with a short "Web API" section.
 
 **Acceptance:** Run `python3 -m tinytodo serve`; in a second terminal, `curl` adds a task (`curl -s -X POST -H 'Content-Type: application/json' -d '{"title":"Test"}' http://127.0.0.1:8765/api/tasks`), and `python3 -m tinytodo list` then shows it. Ctrl+C stops the server cleanly. The test command passes.
 
@@ -224,6 +224,7 @@ $ curl -s http://127.0.0.1:8765/api/tasks          # in another terminal
 - Colours in the **terminal** someday? (The web page in Chunk 7 has its own colours.) e.g. overdue tasks in red, done tasks dimmed. Open points: only when output is a terminal (`sys.stdout.isatty()`), respect the `NO_COLOR` environment variable, and whether to add a `--no-color` flag. Windows terminals may need extra care.
 - Web UI extras, not planned yet: editing a title on the page, live refresh when the CLI changes the file (today you reload), a dark theme, opening the browser automatically on `serve`.
 - Relative due dates (`--due tomorrow`, `--due +3d`)? Changing or clearing a due date on an existing task?
+- Web API robustness (seen in Chunk 6 review): unsupported methods (e.g. `PUT`) get the stdlib's HTML 501 page rather than JSON, and errors other than `StorageError` (wrong-shaped data file, OSError on save) drop the connection instead of returning JSON 500.
 - Installing as a real `tinytodo` command (a `pyproject.toml` entry point) instead of `python3 -m tinytodo`.
 
 ## Progress log
@@ -234,4 +235,5 @@ $ curl -s http://127.0.0.1:8765/api/tasks          # in another terminal
 - 2026-12-01 16:55 — Chunk 3 DONE — argparse CLI (add/list/done/delete, errors to stderr exit 1), __main__.py, README; example session matches line for line; reviewer PASS (tests: 30 passed)
 - 2026-12-01 17:03 — Chunk 4 DONE — optional "due" field, add_task(title, due), `add --due` before/after title, due shown in add/list, invalid date errors without saving, README; vision session unchanged; reviewer PASS (tests: 47 passed)
 - 2026-12-01 17:27 — Chunk 5 DONE — overdue_tasks(today=None) (not done, due strictly before today, id order), `list --overdue` with `No overdue tasks.`, plain list unchanged, README; acceptance scenario verified; reviewer PASS (tests: 64 passed)
+- 2026-12-01 17:34 — Chunk 6 DONE — tinytodo/web.py (make_server on 127.0.0.1, GET/POST /api/tasks, POST done, DELETE; JSON errors 400/404/415/500; fresh reads), `serve [--port N]` with Stopped./port-in-use handling, is_overdue helper in tasks.py, README Web API; acceptance verified with curl; reviewer PASS (tests: 90 passed)
 <!-- LOG END -->
