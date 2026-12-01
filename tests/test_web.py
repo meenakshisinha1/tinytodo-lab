@@ -230,8 +230,8 @@ class WebApiTest(EnvTestCase):
 
     def test_unknown_paths_are_404(self):
         for method, path in [
-            ("GET", "/"),
             ("GET", "/nope"),
+            ("GET", "/index.html"),
             ("GET", "/api/tasks/1"),
             ("POST", "/api/nope"),
             ("POST", "/api/tasks/abc/done"),
@@ -243,6 +243,42 @@ class WebApiTest(EnvTestCase):
                 status, payload, _ = self.request(method, path, body)
                 self.assertEqual(status, 404)
                 self.assertIn("error", payload)
+
+    # --- the page (GET /) ---
+
+    def get_raw(self, path):
+        """GET a path; return (status, body text, Content-Type)."""
+        url = "http://127.0.0.1:{}{}".format(self.port, path)
+        try:
+            with _OPENER.open(url, timeout=5) as resp:
+                return resp.status, resp.read().decode("utf-8"), resp.headers["Content-Type"]
+        except urllib.error.HTTPError as exc:
+            with exc:
+                return exc.code, exc.read().decode("utf-8"), exc.headers["Content-Type"]
+
+    def test_get_root_serves_page_with_add_form(self):
+        status, body, ctype = self.get_raw("/")
+        self.assertEqual(status, 200)
+        self.assertEqual(ctype, "text/html; charset=utf-8")
+        self.assertIn("<form", body)
+        self.assertIn('id="title"', body)
+        self.assertIn('type="date"', body)
+        self.assertIn("Show overdue only", body)
+
+    def test_page_has_no_external_urls(self):
+        _, body, _ = self.get_raw("/")
+        self.assertNotIn("http://", body)
+        self.assertNotIn("https://", body)
+
+    def test_get_root_with_query_string_serves_page(self):
+        status, _, ctype = self.get_raw("/?x=1")
+        self.assertEqual(status, 200)
+        self.assertEqual(ctype, "text/html; charset=utf-8")
+
+    def test_get_unknown_path_is_404(self):
+        status, body, _ = self.get_raw("/nope")
+        self.assertEqual(status, 404)
+        self.assertIn("error", json.loads(body))
 
     # --- 415 ---
 

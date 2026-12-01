@@ -67,7 +67,7 @@ Error: no task with id 99
 | 4 | Optional due dates | DONE | 3 |
 | 5 | `list --overdue` | DONE | 4 |
 | 6 | Web server and JSON API (`serve`) | DONE | 5 |
-| 7 | Web page UI | IN PROGRESS | 6 |
+| 7 | Web page UI | DONE | 6 |
 
 ## Chunks
 
@@ -197,21 +197,21 @@ $ curl -s http://127.0.0.1:8765/api/tasks          # in another terminal
 
 ### Chunk 7 — Web page UI
 
-**Status:** IN PROGRESS
+**Status:** DONE
 
 **Goal:** A single, simple page at `http://127.0.0.1:8765/` that does everything the command line does, using the Chunk 6 API.
 
-- [ ] Add `tinytodo/static/index.html`: one file with its HTML, CSS and plain JavaScript inline. `GET /` serves it as `text/html; charset=utf-8`. Any other non-API path returns 404.
-- [ ] The page shows the task list: a checkbox, the id, the title, the due date (if any) and a **Delete** button on each row. Titles are inserted as text, never as HTML, so a title like `<b>hi</b>` shows literally.
-- [ ] Ticking the checkbox marks the task done. Done tasks are shown struck through and dimmed, with the checkbox ticked and disabled (un-doing is not supported, same as the CLI).
-- [ ] Overdue tasks are highlighted in red **and** carry the word "overdue", so the highlight doesn't rely on colour alone.
-- [ ] An add form at the top has a title box, an optional date picker (`<input type="date">`) and an **Add** button. Pressing Enter in the title box also adds. After adding, the form clears and the list refreshes.
-- [ ] A **Show overdue only** toggle filters the list in the page.
-- [ ] Empty states: `No tasks yet.`, and `No overdue tasks.` when the filter is on and nothing is late.
-- [ ] API errors (e.g. empty title) are shown as a visible message on the page, not only in the browser console.
-- [ ] The page is usable at phone width and with the keyboard alone (tab to each control, labels on inputs).
-- [ ] Tests in `tests/test_web.py`: `GET /` returns 200 HTML containing the add form; the page contains no `http://` or `https://` URLs (offline rule); unknown path returns 404.
-- [ ] Update `README.md`: how to start the page, with a one-line description of what it does.
+- [x] Add `tinytodo/static/index.html`: one file with its HTML, CSS and plain JavaScript inline. `GET /` serves it as `text/html; charset=utf-8`. Any other non-API path returns 404.
+- [x] The page shows the task list: a checkbox, the id, the title, the due date (if any) and a **Delete** button on each row. Titles are inserted as text, never as HTML, so a title like `<b>hi</b>` shows literally.
+- [x] Ticking the checkbox marks the task done. Done tasks are shown struck through and dimmed, with the checkbox ticked and disabled (un-doing is not supported, same as the CLI).
+- [x] Overdue tasks are highlighted in red **and** carry the word "overdue", so the highlight doesn't rely on colour alone.
+- [x] An add form at the top has a title box, an optional date picker (`<input type="date">`) and an **Add** button. Pressing Enter in the title box also adds. After adding, the form clears and the list refreshes.
+- [x] A **Show overdue only** toggle filters the list in the page.
+- [x] Empty states: `No tasks yet.`, and `No overdue tasks.` when the filter is on and nothing is late.
+- [x] API errors (e.g. empty title) are shown as a visible message on the page, not only in the browser console.
+- [x] The page is usable at phone width and with the keyboard alone (tab to each control, labels on inputs).
+- [x] Tests in `tests/test_web.py`: `GET /` returns 200 HTML containing the add form; the page contains no `http://` or `https://` URLs (offline rule); unknown path returns 404.
+- [x] Update `README.md`: how to start the page, with a one-line description of what it does.
 
 **Acceptance:** Run `python3 -m tinytodo serve` and open `http://127.0.0.1:8765/`. Add a task with a due date of yesterday: it shows in red marked "overdue". Tick it: it turns struck through and stops being overdue. Delete it: it disappears. Add a task with the CLI and reload the page: it appears. The test command passes.
 
@@ -235,4 +235,5 @@ $ curl -s http://127.0.0.1:8765/api/tasks          # in another terminal
 - 2026-12-01 17:03 — Chunk 4 DONE — optional "due" field, add_task(title, due), `add --due` before/after title, due shown in add/list, invalid date errors without saving, README; vision session unchanged; reviewer PASS (tests: 47 passed)
 - 2026-12-01 17:27 — Chunk 5 DONE — overdue_tasks(today=None) (not done, due strictly before today, id order), `list --overdue` with `No overdue tasks.`, plain list unchanged, README; acceptance scenario verified; reviewer PASS (tests: 64 passed)
 - 2026-12-01 17:38 — Chunk 6 DONE — tinytodo/web.py JSON API (GET/POST /api/tasks, POST /api/tasks/<id>/done, DELETE /api/tasks/<id>; JSON errors 400/404/415/500) on 127.0.0.1, `serve [--port N]` with Stopped./port-in-use handling, README Web API section; acceptance verified with curl + CLI; reviewer PASS (tests: 92 passed)
+- 2026-12-01 17:49 — Chunk 7 DONE — tinytodo/static/index.html (inline HTML/CSS/JS: add form with date picker, rows with checkbox/id/title/due/Delete, done struck+disabled, overdue red + "overdue", overdue-only filter, empty states, on-page errors, phone/keyboard friendly), GET / serves it, README Web page section; acceptance verified in Chromium; reviewer PASS (tests: 96 passed)
 <!-- LOG END -->

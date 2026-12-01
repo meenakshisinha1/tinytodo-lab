@@ -53,6 +53,12 @@ No overdue tasks.
 Tasks are saved in `tinytodo.json` in the current directory, or in the file named by the
 `TINYTODO_FILE` environment variable.
 
+## Web page
+
+`python3 -m tinytodo serve` also serves a small page at <http://127.0.0.1:8765/> where you can
+add tasks (with an optional due date), tick them done, delete them and show only overdue ones.
+It uses the same data file as the command line (reload the page to see CLI changes) and works offline.
+
 ## Web API
 
 `python3 -m tinytodo serve [--port N]` starts a small local JSON API on `127.0.0.1`

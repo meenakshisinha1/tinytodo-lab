@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tinytodo</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 1rem; color: #222; background: #fff; }
+  h1 { font-size: 1.5rem; margin: 0 0 1rem; }
+  form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; margin-bottom: 1rem; }
+  .field { display: flex; flex-direction: column; gap: 0.2rem; }
+  .field.grow { flex: 1 1 12rem; }
+  input[type="text"], input[type="date"] { font: inherit; padding: 0.4rem; border: 1px solid #888; border-radius: 4px; }
+  button { font: inherit; padding: 0.4rem 0.8rem; cursor: pointer; }
+  :focus-visible { outline: 3px solid #1a5fb4; outline-offset: 2px; }
+  #message { color: #a00; background: #fdeaea; border: 1px solid #a00; border-radius: 4px; padding: 0.5rem; margin-bottom: 1rem; }
+  #message:empty { display: none; }
+  .filter { display: block; margin-bottom: 0.5rem; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid #ddd; }
+  .id { color: #666; min-width: 2rem; }
+  .title { flex: 1 1 8rem; overflow-wrap: anywhere; }
+  .due { font-size: 0.9rem; color: #555; }
+  li.done .title, li.done .due { text-decoration: line-through; }
+  li.done { opacity: 0.55; }
+  li.overdue, li.overdue .due { color: #b00000; }
+  li.overdue .title { font-weight: bold; }
+  .badge { font-size: 0.8rem; font-weight: bold; border: 1px solid currentColor; border-radius: 3px; padding: 0 0.25rem; }
+  .empty { color: #666; font-style: italic; }
+</style>
+</head>
+<body>
+<main>
+  <h1>tinytodo</h1>
+
+  <form id="add-form">
+    <div class="field grow">
+      <label for="title">Title</label>
+      <input type="text" id="title" name="title" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="due">Due date (optional)</label>
+      <input type="date" id="due" name="due">
+    </div>
+    <button type="submit">Add</button>
+  </form>
+
+  <div id="message" role="alert"></div>
+
+  <label class="filter"><input type="checkbox" id="overdue-only"> Show overdue only</label>
+
+  <ul id="list"></ul>
+  <p id="empty" class="empty" hidden></p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var form = document.getElementById("add-form");
+  var titleInput = document.getElementById("title");
+  var dueInput = document.getElementById("due");
+  var message = document.getElementById("message");
+  var overdueOnly = document.getElementById("overdue-only");
+  var list = document.getElementById("list");
+  var empty = document.getElementById("empty");
+  var allTasks = [];
+
+  function showError(text) { message.textContent = text; }
+  function clearError() { message.textContent = ""; }
+
+  // Call the JSON API; resolves with the parsed body, rejects with an Error carrying the API message.
+  function api(method, path, body) {
+    var opts = { method: method, headers: {} };
+    if (method === "POST") {
+      opts.headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(body || {});
+    }
+    return fetch(path, opts).then(function (resp) {
+      return resp.json().catch(function () { return {}; }).then(function (data) {
+        if (!resp.ok) {
+          throw new Error(data.error || ("request failed (" + resp.status + ")"));
+        }
+        return data;
+      });
+    }, function () {
+      throw new Error("cannot reach the tinytodo server");
+    });
+  }
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) { node.className = className; }
+    if (text !== undefined) { node.textContent = text; }
+    return node;
+  }
+
+  function renderRow(task) {
+    var li = el("li");
+    if (task.done) { li.classList.add("done"); }
+    if (task.overdue) { li.classList.add("overdue"); }
+
+    var box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = task.done;
+    box.disabled = task.done;
+    box.setAttribute("aria-label", "Mark task " + task.id + " done");
+    box.addEventListener("change", function () {
+      run(api("POST", "/api/tasks/" + task.id + "/done"));
+    });
+    li.appendChild(box);
+
+    li.appendChild(el("span", "id", String(task.id)));
+    li.appendChild(el("span", "title", task.title));
+    if (task.due) { li.appendChild(el("span", "due", "due " + task.due)); }
+    if (task.overdue) { li.appendChild(el("span", "badge", "overdue")); }
+
+    var del = el("button", "delete", "Delete");
+    del.type = "button";
+    del.setAttribute("aria-label", "Delete task " + task.id);
+    del.addEventListener("click", function () {
+      run(api("DELETE", "/api/tasks/" + task.id));
+    });
+    li.appendChild(del);
+    return li;
+  }
+
+  function render() {
+    var shown = overdueOnly.checked
+      ? allTasks.filter(function (t) { return t.overdue; })
+      : allTasks;
+    list.textContent = "";
+    shown.forEach(function (task) { list.appendChild(renderRow(task)); });
+    if (shown.length === 0) {
+      empty.textContent = overdueOnly.checked ? "No overdue tasks." : "No tasks yet.";
+      empty.hidden = false;
+    } else {
+      empty.hidden = true;
+    }
+  }
+
+  function refresh() {
+    return api("GET", "/api/tasks").then(function (data) {
+      allTasks = data.tasks;
+      render();
+    });
+  }
+
+  // Run an action, then refresh the list; show any error on the page.
+  function run(promise) {
+    return promise.then(function () {
+      clearError();
+      return refresh();
+    }).catch(function (err) {
+      showError("Error: " + err.message);
+      return refresh().catch(function () {});
+    });
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var body = { title: titleInput.value };
+    if (dueInput.value) { body.due = dueInput.value; }
+    run(api("POST", "/api/tasks", body).then(function () {
+      form.reset();
+      titleInput.focus();
+    }));
+  });
+
+  overdueOnly.addEventListener("change", render);
+
+  refresh().catch(function (err) { showError("Error: " + err.message); });
+})();
+</script>
+</body>
+</html>

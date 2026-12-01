@@ -5,6 +5,7 @@ requests into calls to it and results into JSON responses.
 """
 
 import json
+import os
 import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -13,6 +14,7 @@ from tinytodo import storage, tasks
 HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
 
+_PAGE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "index.html")
 _TASKS_PATH = "/api/tasks"
 _TASK_RE = re.compile(r"/api/tasks/(\d+)")
 _TASK_DONE_RE = re.compile(r"/api/tasks/(\d+)/done")
@@ -65,6 +67,15 @@ class TinytodoHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _send_page(self):
+        with open(_PAGE_FILE, "rb") as f:
+            body = f.read()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def _read_body(self):
         """Read the raw request body (empty bytes if there is none)."""
         length = self.headers.get("Content-Length")
@@ -110,6 +121,9 @@ class TinytodoHandler(BaseHTTPRequestHandler):
     # --- HTTP methods ---
 
     def do_GET(self):
+        if self._path() == "/":
+            self._send_page()
+            return
         self._handle(self._route_get)
 
     def do_POST(self):
