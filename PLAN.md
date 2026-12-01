@@ -67,7 +67,7 @@ Error: no task with id 99
 | 4 | Optional due dates | DONE | 3 |
 | 5 | `list --overdue` | DONE | 4 |
 | 6 | Web server and JSON API (`serve`) | DONE | 5 |
-| 7 | Web page UI | TODO | 6 |
+| 7 | Web page UI | IN PROGRESS | 6 |
 
 ## Chunks
 
@@ -197,7 +197,7 @@ $ curl -s http://127.0.0.1:8765/api/tasks          # in another terminal
 
 ### Chunk 7 — Web page UI
 
-**Status:** TODO
+**Status:** IN PROGRESS
 
 **Goal:** A single, simple page at `http://127.0.0.1:8765/` that does everything the command line does, using the Chunk 6 API.
 
