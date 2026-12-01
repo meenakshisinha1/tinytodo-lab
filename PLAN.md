@@ -55,7 +55,7 @@ Error: no task with id 99
 
 | # | Chunk | Status | Depends on |
 |---|-------|--------|------------|
-| 1 | Storage: load and save the JSON file | TODO | — |
+| 1 | Storage: load and save the JSON file | DONE | — |
 | 2 | Task operations: add, list, done, delete | TODO | 1 |
 | 3 | Command-line interface | TODO | 2 |
 | 4 | Optional due dates | TODO | 3 |
@@ -65,16 +65,16 @@ Error: no task with id 99
 
 ### Chunk 1 — Storage: load and save the JSON file
 
-**Status:** TODO
+**Status:** DONE
 
 **Goal:** A small storage module that reads and writes the task file safely, so later chunks never deal with JSON directly.
 
-- [ ] Create `tinytodo/__init__.py` and `tests/__init__.py`.
-- [ ] In `tinytodo/storage.py`, add `data_path()` returning the path from `TINYTODO_FILE` or `./tinytodo.json`.
-- [ ] Add `load(path=None)` that returns `{"next_id": 1, "tasks": []}` when the file does not exist.
-- [ ] Add `save(data, path=None)` that writes pretty-printed JSON (indent 2) by writing a temp file and replacing the original, so a crash can't leave a half-written file.
-- [ ] If the file exists but is not valid JSON, raise a clear `StorageError` (don't silently wipe the user's tasks).
-- [ ] Write `tests/test_storage.py`: missing file, save-then-load round trip, `TINYTODO_FILE` override, corrupt file raises `StorageError`.
+- [x] Create `tinytodo/__init__.py` and `tests/__init__.py`.
+- [x] In `tinytodo/storage.py`, add `data_path()` returning the path from `TINYTODO_FILE` or `./tinytodo.json`.
+- [x] Add `load(path=None)` that returns `{"next_id": 1, "tasks": []}` when the file does not exist.
+- [x] Add `save(data, path=None)` that writes pretty-printed JSON (indent 2) by writing a temp file and replacing the original, so a crash can't leave a half-written file.
+- [x] If the file exists but is not valid JSON, raise a clear `StorageError` (don't silently wipe the user's tasks).
+- [x] Write `tests/test_storage.py`: missing file, save-then-load round trip, `TINYTODO_FILE` override, corrupt file raises `StorageError`.
 
 **Acceptance:** Running the test command shows all storage tests passing; and in a Python shell, `save({"next_id": 2, "tasks": [{"id": 1, "title": "x", "done": False}]})` creates a readable `tinytodo.json` that `load()` returns unchanged.
 
@@ -173,4 +173,5 @@ No overdue tasks.
 ## Progress log
 
 <!-- LOG START -->
+- 2026-12-01 16:45 — Chunk 1 DONE — storage module (data_path, load, save with atomic replace, StorageError on corrupt JSON) + tests; reviewer PASS (tests: 6 passed)
 <!-- LOG END -->
