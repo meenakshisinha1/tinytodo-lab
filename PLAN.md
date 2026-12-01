@@ -66,7 +66,7 @@ Error: no task with id 99
 | 3 | Command-line interface | DONE | 2 |
 | 4 | Optional due dates | DONE | 3 |
 | 5 | `list --overdue` | DONE | 4 |
-| 6 | Web server and JSON API (`serve`) | TODO | 5 |
+| 6 | Web server and JSON API (`serve`) | IN PROGRESS | 5 |
 | 7 | Web page UI | TODO | 6 |
 
 ## Chunks
@@ -170,7 +170,7 @@ No overdue tasks.
 
 ### Chunk 6 — Web server and JSON API (`serve`)
 
-**Status:** TODO
+**Status:** IN PROGRESS
 
 **Goal:** A local web server that exposes the task operations as a small JSON API, so a page (Chunk 7) can use them. No HTML yet.
 
