@@ -57,7 +57,7 @@ Error: no task with id 99
 |---|-------|--------|------------|
 | 1 | Storage: load and save the JSON file | DONE | — |
 | 2 | Task operations: add, list, done, delete | DONE | 1 |
-| 3 | Command-line interface | TODO | 2 |
+| 3 | Command-line interface | DONE | 2 |
 | 4 | Optional due dates | TODO | 3 |
 | 5 | `list --overdue` | TODO | 4 |
 
@@ -96,18 +96,18 @@ Error: no task with id 99
 
 ### Chunk 3 — Command-line interface
 
-**Status:** TODO
+**Status:** DONE
 
 **Goal:** A `python3 -m tinytodo` command that matches the example session in the Product vision exactly.
 
-- [ ] In `tinytodo/cli.py`, add `main(argv=None)` using `argparse` with subcommands `add <title...>`, `list`, `done <id>`, `delete <id>`; return an exit code.
-- [ ] `add` joins all remaining words into the title, so quotes are optional.
-- [ ] Output formats exactly as in the vision: `Added N: title`, `[ ] N  title` / `[x] N  title`, `Done N: title`, `Deleted N: title`.
-- [ ] `list` with no tasks prints `No tasks yet.`
-- [ ] Errors (unknown id, empty title, corrupt file) print `Error: ...` to stderr and exit with code 1; bad usage is argparse's normal exit code 2.
-- [ ] Add `tinytodo/__main__.py` that calls `sys.exit(main())`.
-- [ ] Write `tests/test_cli.py` that calls `main([...])` with captured stdout/stderr and a temp `TINYTODO_FILE`, covering every subcommand and the error cases.
-- [ ] Add a short `README.md` with usage copied from the example session.
+- [x] In `tinytodo/cli.py`, add `main(argv=None)` using `argparse` with subcommands `add <title...>`, `list`, `done <id>`, `delete <id>`; return an exit code.
+- [x] `add` joins all remaining words into the title, so quotes are optional.
+- [x] Output formats exactly as in the vision: `Added N: title`, `[ ] N  title` / `[x] N  title`, `Done N: title`, `Deleted N: title`.
+- [x] `list` with no tasks prints `No tasks yet.`
+- [x] Errors (unknown id, empty title, corrupt file) print `Error: ...` to stderr and exit with code 1; bad usage is argparse's normal exit code 2.
+- [x] Add `tinytodo/__main__.py` that calls `sys.exit(main())`.
+- [x] Write `tests/test_cli.py` that calls `main([...])` with captured stdout/stderr and a temp `TINYTODO_FILE`, covering every subcommand and the error cases.
+- [x] Add a short `README.md` with usage copied from the example session.
 
 **Acceptance:** In an empty folder, typing the example session from the Product vision produces the same output line for line, and the test command passes.
 
@@ -175,4 +175,5 @@ No overdue tasks.
 <!-- LOG START -->
 - 2026-12-01 16:45 — Chunk 1 DONE — storage module (data_path, load, save with atomic replace, StorageError on corrupt JSON) + tests; reviewer PASS (tests: 6 passed)
 - 2026-12-01 16:52 — Chunk 2 DONE — tasks module (add_task, list_tasks, mark_done, delete_task, TaskNotFound; ids never reused) + tests; reviewer PASS (tests: 14 passed)
+- 2026-12-01 16:55 — Chunk 3 DONE — argparse CLI (add/list/done/delete, errors to stderr exit 1), __main__.py, README; example session matches line for line; reviewer PASS (tests: 30 passed)
 <!-- LOG END -->
